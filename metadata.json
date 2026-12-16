@@ -1,0 +1,6 @@
+{
+  "name": "GEO Score Pro — AI Search Visibility & Citation Studio",
+  "description": "Luxury AI search visibility studio that audits brand entity clarity, simulates LLM retrieval, generates AI-quotable rewrites, and compiles ready-to-paste JSON-LD schema.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
