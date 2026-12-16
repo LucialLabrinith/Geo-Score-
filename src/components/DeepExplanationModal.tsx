@@ -54,7 +54,7 @@ const WELCOME_SPECS: Record<WelcomeFeatureId, WelcomeFeatureSpec> = {
     subtitle:
       'A weighted 0–100 benchmark measuring whether ChatGPT, Gemini, and Perplexity can retrieve, verify, and confidently cite your brand.',
     icon: Compass,
-    accentClass: 'text-emerald-300',
+    accentClass: 'text-emerald-700 dark:text-emerald-300',
     whyAiCares:
       'Unlike classic search engines that return 10 blue links, generative answer engines synthesize a single recommendation. If your brand entity is ambiguous, lacks structured facts, or trails competitors in third-party corroboration, LLMs omit your brand completely to avoid hallucinating.',
     deepBreakdown: [
@@ -97,7 +97,7 @@ const WELCOME_SPECS: Record<WelcomeFeatureId, WelcomeFeatureSpec> = {
     subtitle:
       'Transforms vague marketing slogans into entity-explicit, fact-dense headlines, authority bios, and 5 Q&A blocks engineered for AI quotation.',
     icon: FileText,
-    accentClass: 'text-cyan-300',
+    accentClass: 'text-cyan-700 dark:text-cyan-300',
     whyAiCares:
       'Retrieval-Augmented Generation (RAG) models chunk web pages into short passages and score them for direct answer relevance. Clever or abstract taglines ("Elevate Your Smile Today") carry zero entity signal, whereas explicit statements naming who you serve, where you operate, and what outcomes you deliver get extracted verbatim.',
     deepBreakdown: [
@@ -140,7 +140,7 @@ const WELCOME_SPECS: Record<WelcomeFeatureId, WelcomeFeatureSpec> = {
     subtitle:
       'Generates valid, syntax-highlighted Schema.org markup combining your Organization or LocalBusiness entity with a synchronized FAQPage graph.',
     icon: Code2,
-    accentClass: 'text-amber-300',
+    accentClass: 'text-amber-700 dark:text-amber-300',
     whyAiCares:
       'JSON-LD inside your page <head> acts as a machine-readable contract for search crawlers and LLM grounding pipelines. Instead of guessing your service area, primary offering, or FAQ answers from messy DOM markup, AI systems read your @graph directly with high confidence.',
     deepBreakdown: [
@@ -181,7 +181,7 @@ const WELCOME_SPECS: Record<WelcomeFeatureId, WelcomeFeatureSpec> = {
     subtitle:
       'Simulates 5 real commercial buyer prompts across ChatGPT, Gemini, and Perplexity alongside an interactive 30-day authority execution checklist.',
     icon: TerminalSquare,
-    accentClass: 'text-emerald-300',
+    accentClass: 'text-emerald-700 dark:text-emerald-300',
     whyAiCares:
       'Audits only create ROI when translated into verifiable prompt tests and shipping milestones. By testing the exact natural-language queries your buyers type into AI assistants—and systematically closing citation gaps over 4 weeks—you build compounding visibility that competitors cannot easily displace.',
     deepBreakdown: [
@@ -303,7 +303,7 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 dark:bg-black/75 backdrop-blur-md"
         role="dialog"
         aria-modal="true"
         aria-labelledby="deep-modal-title"
@@ -322,11 +322,11 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
               </div>
               <h2
                 id="deep-modal-title"
-                className="font-display text-2xl sm:text-3xl font-semibold text-white tracking-tight"
+                className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight"
               >
                 {spec.title}
               </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {spec.subtitle}
               </p>
             </div>
@@ -334,7 +334,7 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close explanation"
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+              className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
@@ -342,29 +342,29 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
 
           {/* Why AI Search Engines Care */}
           <div className="rounded-2xl glass-surface-subtle p-5 space-y-2">
-            <h3 className="font-display text-sm font-semibold text-emerald-300">
+            <h3 className="font-display text-sm font-semibold text-emerald-700 dark:text-emerald-300">
               Why AI Answer Engines Require This
             </h3>
-            <p className="text-sm text-slate-200 leading-relaxed">
+            <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
               {spec.whyAiCares}
             </p>
           </div>
 
           {/* 4-Part Deep Breakdown */}
           <div>
-            <h3 className="font-display text-sm font-semibold text-white mb-3">
+            <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white mb-3">
               How It Works Inside GEO Score Pro
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {spec.deepBreakdown.map((block) => (
                 <div
                   key={block.heading}
-                  className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-1.5"
+                  className="rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.03] border border-slate-900/10 dark:border-white/10 p-4 space-y-1.5"
                 >
-                  <h4 className="font-display text-sm font-semibold text-cyan-200">
+                  <h4 className="font-display text-sm font-semibold text-cyan-700 dark:text-cyan-200">
                     {block.heading}
                   </h4>
-                  <p className="text-xs text-slate-300 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     {block.detail}
                   </p>
                 </div>
@@ -373,12 +373,12 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
           </div>
 
           {/* Example Anatomy */}
-          <div className="rounded-2xl bg-[#04070f]/90 border border-white/12 p-5 space-y-3">
+          <div className="rounded-2xl bg-[#0a101f] border border-slate-900/15 dark:border-white/12 p-5 space-y-3">
             <h3 className="font-display text-sm font-semibold text-amber-300">
               {spec.exampleLabel}
             </h3>
             {spec.exampleBefore && (
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-300 leading-relaxed">
                 {spec.exampleBefore}
               </p>
             )}
@@ -389,16 +389,16 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
 
           {/* Deliverables */}
           <div>
-            <h3 className="font-display text-sm font-semibold text-white mb-2.5">
+            <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
               Included In Every Audit
             </h3>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {spec.deliverables.map((item) => (
                 <li
                   key={item}
-                  className="flex items-start gap-2 text-xs text-slate-300 leading-relaxed"
+                  className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -406,7 +406,7 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-4 border-t border-slate-900/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
             {onPopulateAndRun ? (
               <button
                 type="button"
@@ -426,7 +426,7 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
+              className="px-4 py-2.5 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06] border border-slate-900/12 dark:border-white/10 transition-colors cursor-pointer whitespace-nowrap"
             >
               Close
             </button>
@@ -443,7 +443,7 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 dark:bg-black/75 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="subscore-modal-title"
@@ -455,13 +455,13 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-medium text-cyan-300">
+            <div className="flex items-center gap-2 text-xs font-medium text-cyan-700 dark:text-cyan-300">
               <Layers className="w-4 h-4" />
               <span>{brandName} · Pillar Deep Dive</span>
             </div>
             <h2
               id="subscore-modal-title"
-              className="font-display text-2xl sm:text-3xl font-semibold text-white tracking-tight"
+              className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight"
             >
               {subSpec.title}
             </h2>
@@ -470,7 +470,7 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close pillar deep dive"
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -479,54 +479,54 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
         {/* Score Banner */}
         <div className="rounded-2xl glass-surface-subtle p-5 space-y-3">
           <div className="flex items-baseline justify-between gap-4">
-            <span className="text-xs font-medium text-slate-400">
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
               Measured Pillar Score
             </span>
-            <span className="font-mono text-3xl font-bold text-white tabular-nums">
+            <span className="font-mono text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
               {subScore.score}
-              <span className="text-sm text-slate-400">/100</span>
+              <span className="text-sm text-slate-500 dark:text-slate-400">/100</span>
             </span>
           </div>
-          <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-300"
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-amber-400"
               style={{ width: `${subScore.score}%` }}
             />
           </div>
-          <p className="text-sm text-white leading-relaxed pt-1">
+          <p className="text-sm text-slate-800 dark:text-white leading-relaxed pt-1">
             {subScore.verdict}
           </p>
         </div>
 
         {/* How Measured */}
         <div className="space-y-2">
-          <h3 className="font-display text-sm font-semibold text-emerald-300">
+          <h3 className="font-display text-sm font-semibold text-emerald-700 dark:text-emerald-300">
             What This Pillar Evaluates
           </h3>
-          <p className="text-sm text-slate-300 leading-relaxed">
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {subSpec.howMeasured}
           </p>
         </div>
 
         {/* Actionable Ways to Lift Score */}
         <div className="space-y-2.5">
-          <h3 className="font-display text-sm font-semibold text-white">
+          <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
             High-Leverage Actions to Raise {subSpec.title}
           </h3>
           <ul className="space-y-2">
             {subSpec.howToImprove.map((tip) => (
               <li
                 key={tip}
-                className="flex items-start gap-2.5 text-sm text-slate-300 leading-relaxed"
+                className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span>{tip}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-4 border-t border-slate-900/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
           {onJumpToTab ? (
             <button
               type="button"
@@ -545,7 +545,7 @@ export const DeepExplanationModal: React.FC<DeepExplanationModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
+            className="px-4 py-2.5 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06] border border-slate-900/12 dark:border-white/10 transition-colors cursor-pointer whitespace-nowrap"
           >
             Close
           </button>

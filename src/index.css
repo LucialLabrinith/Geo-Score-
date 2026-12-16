@@ -7,12 +7,39 @@
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     --spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Bright Daylight Glass Tokens */
+    --page-bg: #f4f7fb;
+    --page-fg: #0f172a;
+    --glass-bg-start: rgba(255, 255, 255, 0.84);
+    --glass-bg-end: rgba(248, 250, 252, 0.74);
+    --glass-border-top: rgba(255, 255, 255, 0.95);
+    --glass-border-edge: rgba(15, 23, 42, 0.08);
+    --glass-shadow: 0 20px 50px -18px rgba(15, 23, 42, 0.14), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+    --glass-subtle-bg: rgba(255, 255, 255, 0.66);
+    --glass-subtle-border: rgba(15, 23, 42, 0.08);
+    --scrollbar-track: rgba(226, 232, 240, 0.5);
+    --scrollbar-thumb: rgba(15, 23, 42, 0.2);
+  }
+
+  .dark {
+    --page-bg: #060913;
+    --page-fg: #f1f5f9;
+    --glass-bg-start: rgba(255, 255, 255, 0.058);
+    --glass-bg-end: rgba(255, 255, 255, 0.024);
+    --glass-border-top: rgba(255, 255, 255, 0.16);
+    --glass-border-edge: rgba(255, 255, 255, 0.06);
+    --glass-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+    --glass-subtle-bg: rgba(255, 255, 255, 0.032);
+    --glass-subtle-border: rgba(255, 255, 255, 0.06);
+    --scrollbar-track: rgba(6, 9, 19, 0.6);
+    --scrollbar-thumb: rgba(255, 255, 255, 0.15);
   }
 
   html {
     font-family: var(--font-sans);
-    background-color: #060913;
-    color: #f1f5f9;
+    background-color: var(--page-bg);
+    color: var(--page-fg);
     scroll-behavior: smooth;
   }
 
@@ -71,12 +98,12 @@
   }
 }
 
-@keyframes shimmerSweep {
-  0% {
-    transform: translateX(-120%) skewX(-18deg);
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
   }
-  100% {
-    transform: translateX(220%) skewX(-18deg);
+  50% {
+    transform: translate3d(0, -4px, 0);
   }
 }
 
@@ -101,32 +128,30 @@
   animation: panelEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Specular frosted glass panel */
+/* Specular frosted glass panel (adapts cleanly to Bright & Dark modes) */
 .glass-panel {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.055) 0%,
-    rgba(255, 255, 255, 0.025) 100%
+    var(--glass-bg-start) 0%,
+    var(--glass-bg-end) 100%
   );
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow:
-    0 24px 60px -16px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  border-top: 1px solid var(--glass-border-top);
+  border-left: 1px solid var(--glass-border-top);
+  border-right: 1px solid var(--glass-border-edge);
+  border-bottom: 1px solid var(--glass-border-edge);
+  box-shadow: var(--glass-shadow);
 }
 
 .glass-surface-subtle {
-  background: rgba(255, 255, 255, 0.032);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  background: var(--glass-subtle-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid var(--glass-border-top);
+  border-left: 1px solid var(--glass-border-top);
+  border-right: 1px solid var(--glass-subtle-border);
+  border-bottom: 1px solid var(--glass-subtle-border);
 }
 
 .perspective-1000 {
@@ -137,23 +162,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom sleek dark scrollbar */
+/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(6, 9, 19, 0.6);
+  background: var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(16, 185, 129, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
+  Box,
   CheckCircle2,
   ChevronDown,
   Circle,
@@ -12,6 +13,7 @@ import {
   Flame,
   Info,
   MessageSquareText,
+  Network,
   Printer,
   ShieldAlert,
   Sparkles,
@@ -27,12 +29,15 @@ import {
   type SubScoreKey,
   type WelcomeFeatureId,
 } from './DeepExplanationModal';
+import { EntityKnowledgeGraph3D } from './EntityKnowledgeGraph3D';
+import { Geo3DShowcase } from './Geo3DShowcase';
 import { JsonLdHighlighter } from './JsonLdHighlighter';
 import { LiveCrawlerRadar } from './LiveCrawlerRadar';
 import { LiveGroundingProofPanel } from './LiveGroundingProofPanel';
 import { TiltGlassCard } from './TiltGlassCard';
 
 interface CommandCenterProps {
+  theme: 'light' | 'dark';
   input: AuditInput;
   result: GeoAuditResult | null;
   isLoading: boolean;
@@ -51,6 +56,7 @@ const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: 
 ];
 
 export const CommandCenter: React.FC<CommandCenterProps> = ({
+  theme,
   input,
   result,
   isLoading,
@@ -62,6 +68,8 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
   const [expandedBlindspots, setExpandedBlindspots] = useState<Record<string, boolean>>({});
   const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean>>({});
   const [deepTarget, setDeepTarget] = useState<DeepExplanationTarget>(null);
+  const [showAudit3D, setShowAudit3D] = useState(true);
+  const [spatialMode, setSpatialMode] = useState<'graph' | 'topology'>('graph');
 
   // Persist 30-day checklist progress per brand domain
   const checklistKey = `${CHECKLIST_STORAGE_PREFIX}${(input.brandName || 'default')
@@ -135,45 +143,45 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         id: 'matrix',
         title: '01. Citation Score & 4-Pillar Matrix',
         desc: 'Quantifies Entity Clarity, Schema Readiness, Quotable Authority, and Competitor Edge.',
-        accent: 'group-hover:text-emerald-300',
+        accent: 'group-hover:text-emerald-700 dark:group-hover:text-emerald-300',
       },
       {
         id: 'rewrites',
         title: '02. LLM-Optimized Copy & FAQ Engine',
         desc: 'Side-by-side vague-to-quotable rewrites plus 5 answer-extraction Q&A blocks.',
-        accent: 'group-hover:text-cyan-300',
+        accent: 'group-hover:text-cyan-700 dark:group-hover:text-cyan-300',
       },
       {
         id: 'schema',
         title: '03. Ready-to-Paste JSON-LD Graph',
         desc: 'Syntax-highlighted Organization/LocalBusiness + FAQPage schema tailored to your domain.',
-        accent: 'group-hover:text-amber-300',
+        accent: 'group-hover:text-amber-700 dark:group-hover:text-amber-300',
       },
       {
         id: 'sprint',
         title: '04. Buyer Prompts & 30-Day Sprint',
         desc: 'Test realistic buyer prompts across answer engines with an interactive execution tracker.',
-        accent: 'group-hover:text-emerald-300',
+        accent: 'group-hover:text-emerald-700 dark:group-hover:text-emerald-300',
       },
     ];
 
     return (
       <>
-        <section className="glass-panel rounded-3xl p-7 sm:p-10 flex flex-col justify-between min-h-[540px]">
+        <section className="glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-7">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium text-emerald-300 mb-3">
+            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300 mb-3">
               AI Search Visibility Command Center
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white leading-tight text-balance">
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold text-slate-900 dark:text-white leading-tight text-balance">
               See why AI answer engines cite your rivals—and ship the exact fixes.
             </h1>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed mt-4">
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed mt-4">
               Enter your brand details on the left or run a live sample brand to
               generate a structured Generative Engine Optimization audit across
               ChatGPT, Gemini, and Perplexity.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={onPopulateAndRunSample}
@@ -185,14 +193,76 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               <button
                 type="button"
                 onClick={onFillSampleOnly}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-900/[0.04] dark:bg-white/[0.05] hover:bg-slate-900/[0.08] dark:hover:bg-white/[0.1] border border-slate-900/12 dark:border-white/15 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Fill Form Only</span>
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-10 pt-8 border-t border-white/10">
+          {/* Interactive 3D Spatial Visualization Switcher */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                {spatialMode === 'graph' ? (
+                  <Network className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
+                ) : (
+                  <Box className="w-4 h-4 text-cyan-600 dark:text-cyan-300 shrink-0" />
+                )}
+                <span className="font-medium text-slate-900 dark:text-white">
+                  {spatialMode === 'graph'
+                    ? '3D Entity Relationship Particle Graph'
+                    : '3D Citation Topology Core'}
+                </span>
+              </div>
+              <div
+                role="group"
+                aria-label="Select 3D visualization mode"
+                className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900/[0.05] dark:bg-white/[0.05] border border-slate-900/10 dark:border-white/10"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSpatialMode('graph')}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    spatialMode === 'graph'
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  Knowledge Graph
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSpatialMode('topology')}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    spatialMode === 'topology'
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  Citation Topology
+                </button>
+              </div>
+            </div>
+
+            {spatialMode === 'graph' ? (
+              <EntityKnowledgeGraph3D
+                theme={theme}
+                input={input}
+                auditResult={null}
+              />
+            ) : (
+              <Geo3DShowcase
+                theme={theme}
+                auditResult={null}
+                onSelectWelcomeCard={(featureId) =>
+                  setDeepTarget({ kind: 'welcome', featureId })
+                }
+              />
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-900/10 dark:border-white/10">
             {welcomeCards.map((item) => (
               <button
                 key={item.id}
@@ -200,20 +270,20 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 onClick={() =>
                   setDeepTarget({ kind: 'welcome', featureId: item.id })
                 }
-                className="group text-left rounded-2xl glass-surface-subtle p-4 sm:p-5 hover:bg-white/[0.07] hover:border-white/25 transition-all cursor-pointer spring-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                className="group text-left rounded-2xl glass-surface-subtle p-4 sm:p-5 hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.07] hover:border-slate-900/20 dark:hover:border-white/25 transition-all cursor-pointer spring-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
               >
                 <div className="flex items-start justify-between gap-3">
                   <h3
-                    className={`font-display text-sm font-semibold text-white transition-colors ${item.accent}`}
+                    className={`font-display text-sm font-semibold text-slate-900 dark:text-white transition-colors ${item.accent}`}
                   >
                     {item.title}
                   </h3>
-                  <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 mt-0.5" />
+                  <ArrowUpRight className="w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 mt-0.5" />
                 </div>
-                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
                   {item.desc}
                 </p>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-300/90 mt-3 group-hover:text-emerald-300 transition-colors">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-700 dark:text-cyan-300/90 mt-3 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
                   <span>Click for deep explanation</span>
                 </span>
               </button>
@@ -244,25 +314,25 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       key: 'entityClarity',
       ...result.subScores.entityClarity,
       glow: 'emerald',
-      barClass: 'from-emerald-400 to-emerald-300',
+      barClass: 'from-emerald-500 to-emerald-400',
     },
     {
       key: 'schemaReadiness',
       ...result.subScores.schemaReadiness,
       glow: 'cyan',
-      barClass: 'from-cyan-400 to-cyan-300',
+      barClass: 'from-cyan-500 to-cyan-400',
     },
     {
       key: 'quotableAuthority',
       ...result.subScores.quotableAuthority,
       glow: 'amber',
-      barClass: 'from-amber-400 to-amber-300',
+      barClass: 'from-amber-500 to-amber-400',
     },
     {
       key: 'competitorEdge',
       ...result.subScores.competitorEdge,
       glow: 'emerald',
-      barClass: 'from-emerald-400 to-cyan-300',
+      barClass: 'from-emerald-500 to-cyan-400',
     },
   ];
 
@@ -277,21 +347,21 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
     if (severity === 'Critical') {
       return {
         icon: Flame,
-        textClass: 'text-amber-200',
-        containerClass: 'bg-amber-500/15 border-amber-400/35',
+        textClass: 'text-amber-800 dark:text-amber-200',
+        containerClass: 'bg-amber-500/15 border-amber-500/35 dark:border-amber-400/35',
       };
     }
     if (severity === 'High') {
       return {
         icon: AlertTriangle,
-        textClass: 'text-cyan-200',
-        containerClass: 'bg-cyan-500/15 border-cyan-400/35',
+        textClass: 'text-cyan-800 dark:text-cyan-200',
+        containerClass: 'bg-cyan-500/15 border-cyan-500/35 dark:border-cyan-400/35',
       };
     }
     return {
       icon: Info,
-      textClass: 'text-emerald-200',
-      containerClass: 'bg-emerald-500/15 border-emerald-400/35',
+      textClass: 'text-emerald-800 dark:text-emerald-200',
+      containerClass: 'bg-emerald-500/15 border-emerald-500/35 dark:border-emerald-400/35',
     };
   };
 
@@ -299,9 +369,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
     <section className="space-y-6">
       {/* Export Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 glass-surface-subtle rounded-2xl px-4 py-3 no-print">
-        <div className="flex items-center gap-2 text-xs text-slate-400 min-w-0">
-          <Compass className="w-4 h-4 text-emerald-300 shrink-0" />
-          <span className="truncate font-medium text-slate-200">
+        <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 min-w-0">
+          <Compass className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
+          <span className="truncate font-medium text-slate-900 dark:text-slate-200">
             {input.brandName}
           </span>
           <span aria-hidden="true">·</span>
@@ -311,17 +381,17 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           <button
             type="button"
             onClick={handleExportMarkdown}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] border border-white/12 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-900/[0.04] dark:bg-white/[0.05] hover:bg-slate-900/[0.08] dark:hover:bg-white/[0.1] border border-slate-900/12 dark:border-white/12 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-emerald-300" />
+            <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" />
             <span>Export Full Audit (.md)</span>
           </button>
           <button
             type="button"
             onClick={handlePrintPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] border border-white/12 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-900/[0.04] dark:bg-white/[0.05] hover:bg-slate-900/[0.08] dark:hover:bg-white/[0.1] border border-slate-900/12 dark:border-white/12 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Printer className="w-3.5 h-3.5 text-cyan-300" />
+            <Printer className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-300" />
             <span>Print Executive PDF Report</span>
           </button>
         </div>
@@ -353,28 +423,28 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               >
                 <div>
                   <div className="flex items-baseline justify-between gap-2 mb-2.5">
-                    <h3 className="font-display text-sm font-semibold text-white group-hover:text-emerald-200 transition-colors">
+                    <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-200 transition-colors">
                       {card.label}
                     </h3>
-                    <span className="font-mono text-lg font-semibold text-white tabular-nums">
+                    <span className="font-mono text-lg font-semibold text-slate-900 dark:text-white tabular-nums">
                       {card.score}
-                      <span className="text-xs text-slate-400">/100</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">/100</span>
                     </span>
                   </div>
 
-                  <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden mb-3">
+                  <div className="h-1.5 w-full rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden mb-3">
                     <div
                       className={`h-full rounded-full bg-gradient-to-r ${card.barClass} spring-transition`}
                       style={{ width: `${card.score}%` }}
                     />
                   </div>
 
-                  <p className="text-xs text-slate-300 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     {card.verdict}
                   </p>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-white/[0.07] flex items-center justify-between text-[11px] font-medium text-cyan-300/90 group-hover:text-emerald-300 transition-colors">
+                <div className="mt-3 pt-2.5 border-t border-slate-900/[0.08] dark:border-white/[0.07] flex items-center justify-between text-[11px] font-medium text-cyan-700 dark:text-cyan-300/90 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
                   <span>Deep explanation</span>
                   <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
@@ -394,12 +464,107 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         onOpenVault={onOpenVault}
       />
 
+      {/* Interactive 3D Spatial Studio (Particle Knowledge Graph & Citation Topology) */}
+      <div className="glass-surface-subtle rounded-3xl p-4 sm:p-5 space-y-4 no-print">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
+              {spatialMode === 'graph' ? (
+                <Network className="w-4 h-4" />
+              ) : (
+                <Box className="w-4 h-4" />
+              )}
+            </div>
+            <div>
+              <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+                {spatialMode === 'graph'
+                  ? '3D Entity Relationship Particle Graph'
+                  : 'Interactive 3D Citation Topology'}
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {spatialMode === 'graph'
+                  ? `Visualizes ${input.brandName}'s live relationship density across ChatGPT, Gemini, Perplexity, Claude, and market rivals.`
+                  : `Orbital satellites scale directly from ${input.brandName}'s 4 pillar scores—click any node to inspect.`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Switch 3D model view"
+              className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900/[0.05] dark:bg-white/[0.05] border border-slate-900/10 dark:border-white/10"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setSpatialMode('graph');
+                  setShowAudit3D(true);
+                }}
+                className={`px-3 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  spatialMode === 'graph'
+                    ? 'bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Knowledge Graph
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSpatialMode('topology');
+                  setShowAudit3D(true);
+                }}
+                className={`px-3 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  spatialMode === 'topology'
+                    ? 'bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Citation Topology
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAudit3D((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-900/[0.04] dark:bg-white/[0.05] hover:bg-slate-900/[0.08] dark:hover:bg-white/[0.1] border border-slate-900/12 dark:border-white/12 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>{showAudit3D ? 'Minimize' : 'Expand'}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${
+                  showAudit3D ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        {showAudit3D &&
+          (spatialMode === 'graph' ? (
+            <EntityKnowledgeGraph3D
+              theme={theme}
+              input={input}
+              auditResult={result}
+              onJumpToTab={(tab) => setActiveTab(tab)}
+            />
+          ) : (
+            <Geo3DShowcase
+              theme={theme}
+              auditResult={result}
+              onSelectSubScore={(scoreKey) =>
+                setDeepTarget({ kind: 'subscore', scoreKey })
+              }
+            />
+          ))}
+      </div>
+
       {/* 4 Interactive Glass Tabs */}
       <div className="glass-panel rounded-3xl overflow-hidden no-print">
         <div
           role="tablist"
           aria-label="GEO Audit Sections"
-          className="flex items-center gap-1.5 p-2 border-b border-white/10 overflow-x-auto bg-white/[0.02]"
+          className="flex items-center gap-1.5 p-2 border-b border-slate-900/10 dark:border-white/10 overflow-x-auto bg-slate-900/[0.025] dark:bg-white/[0.02]"
         >
           {TABS.map((tab) => {
             const Icon = tab.icon;
@@ -413,13 +578,15 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 onClick={() => setActiveTab(tab.id)}
                 className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer spring-transition ${
                   isActive
-                    ? 'bg-white/[0.11] text-white border border-white/20 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] border border-transparent'
+                    ? 'bg-white text-slate-900 border border-slate-900/12 shadow-sm dark:bg-white/[0.11] dark:text-white dark:border-white/20'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.04] border border-transparent'
                 }`}
               >
                 <Icon
                   className={`w-3.5 h-3.5 ${
-                    isActive ? 'text-emerald-300' : 'text-slate-400'
+                    isActive
+                      ? 'text-emerald-600 dark:text-emerald-300'
+                      : 'text-slate-500 dark:text-slate-400'
                   }`}
                 />
                 <span>{tab.label}</span>
@@ -434,14 +601,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             <div key="tab-blindspots" className="space-y-4 tab-panel-enter">
               <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2">
                 <div>
-                  <h3 className="font-display text-lg font-semibold text-white">
+                  <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
                     Critical AI Blindspots &amp; Remediation
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                     Why ChatGPT, Gemini, and Perplexity skip {input.brandName}—and exact steps to fix retrieval.
                   </p>
                 </div>
-                <span className="text-xs text-slate-400 tabular-nums">
+                <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   {result.blindspots.length} findings identified
                 </span>
               </div>
@@ -466,7 +633,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                         }))
                       }
                       aria-expanded={isOpen}
-                      className="w-full text-left p-5 flex items-start justify-between gap-4 hover:bg-white/[0.02] transition-colors cursor-pointer"
+                      className="w-full text-left p-5 flex items-start justify-between gap-4 hover:bg-slate-900/[0.02] dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
                     >
                       <div className="space-y-2 min-w-0">
                         <div className="flex flex-wrap items-center gap-2.5 text-xs">
@@ -476,49 +643,49 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                             <SevIcon className="w-3 h-3" />
                             <span>{item.severity}</span>
                           </span>
-                          <span className="text-slate-400">
+                          <span className="text-slate-600 dark:text-slate-400">
                             {item.affectedEngines.join(' · ')}
                           </span>
-                          <span aria-hidden="true" className="text-slate-600">
+                          <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">
                             ·
                           </span>
-                          <span className="text-emerald-300 font-medium">
+                          <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                             {item.expectedLift}
                           </span>
                         </div>
-                        <h4 className="font-display text-base font-semibold text-white">
+                        <h4 className="font-display text-base font-semibold text-slate-900 dark:text-white">
                           {idx + 1}. {item.title}
                         </h4>
                       </div>
                       <ChevronDown
-                        className={`w-4 h-4 text-slate-400 shrink-0 mt-1 spring-transition ${
-                          isOpen ? 'rotate-180 text-white' : ''
+                        className={`w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-1 spring-transition ${
+                          isOpen ? 'rotate-180 text-slate-900 dark:text-white' : ''
                         }`}
                       />
                     </button>
 
                     {isOpen && (
-                      <div className="px-5 pb-5 pt-1 border-t border-white/[0.08] space-y-4">
+                      <div className="px-5 pb-5 pt-3 border-t border-slate-900/[0.08] dark:border-white/[0.08] space-y-4">
                         <div>
-                          <p className="text-xs font-medium text-slate-400 mb-1">
+                          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                             Why AI Engines Skip Your Brand
                           </p>
-                          <p className="text-sm text-slate-200 leading-relaxed">
+                          <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                             {item.whySkipped}
                           </p>
                         </div>
 
                         <div>
-                          <p className="text-xs font-medium text-emerald-300 mb-2">
+                          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300 mb-2">
                             Exact Step-by-Step Fixes
                           </p>
                           <ol className="space-y-2">
                             {item.exactFixSteps.map((step, sIdx) => (
                               <li
                                 key={sIdx}
-                                className="flex items-start gap-3 text-sm text-slate-300 leading-relaxed"
+                                className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
                               >
-                                <span className="font-mono text-xs text-cyan-300 tabular-nums mt-0.5 shrink-0">
+                                <span className="font-mono text-xs text-cyan-700 dark:text-cyan-300 tabular-nums mt-0.5 shrink-0">
                                   0{sIdx + 1}.
                                 </span>
                                 <span>{step}</span>
@@ -538,10 +705,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           {activeTab === 'rewrites' && (
             <div key="tab-rewrites" className="space-y-6 tab-panel-enter">
               <div>
-                <h3 className="font-display text-lg font-semibold text-white">
+                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
                   AI-Quotable Rewrites &amp; FAQ Engine
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                   Fact-dense copy formatted so LLMs extract and cite {input.brandName} verbatim.
                 </p>
               </div>
@@ -550,10 +717,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               <div className="rounded-2xl glass-surface-subtle p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h4 className="font-display text-base font-semibold text-white">
+                    <h4 className="font-display text-base font-semibold text-slate-900 dark:text-white">
                       Hero Headline Rewrite
                     </h4>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       {result.rewrites.heroHeadline.whyItWorks}
                     </p>
                   </div>
@@ -561,19 +728,19 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="rounded-xl bg-black/30 border border-white/10 p-4">
-                    <span className="block text-xs font-medium text-slate-400 mb-2">
+                  <div className="rounded-xl bg-slate-900/[0.04] dark:bg-black/30 border border-slate-900/10 dark:border-white/10 p-4">
+                    <span className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
                       Before (Vague Marketing Copy)
                     </span>
-                    <p className="text-sm text-slate-400 leading-relaxed">
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                       {result.rewrites.heroHeadline.beforeVague}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-emerald-500/[0.06] border border-emerald-400/25 p-4">
-                    <span className="block text-xs font-medium text-emerald-300 mb-2">
+                  <div className="rounded-xl bg-emerald-500/[0.08] dark:bg-emerald-500/[0.06] border border-emerald-500/30 dark:border-emerald-400/25 p-4">
+                    <span className="block text-xs font-medium text-emerald-700 dark:text-emerald-300 mb-2">
                       After (LLM-Optimized &amp; Entity-Explicit)
                     </span>
-                    <p className="text-sm text-white font-medium leading-relaxed">
+                    <p className="text-sm text-slate-900 dark:text-white font-medium leading-relaxed">
                       {result.rewrites.heroHeadline.afterOptimized}
                     </p>
                   </div>
@@ -584,10 +751,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               <div className="rounded-2xl glass-surface-subtle p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h4 className="font-display text-base font-semibold text-white">
+                    <h4 className="font-display text-base font-semibold text-slate-900 dark:text-white">
                       Quotable Authority Bio
                     </h4>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       {result.rewrites.authorityBio.whyItWorks}
                     </p>
                   </div>
@@ -595,19 +762,19 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="rounded-xl bg-black/30 border border-white/10 p-4">
-                    <span className="block text-xs font-medium text-slate-400 mb-2">
+                  <div className="rounded-xl bg-slate-900/[0.04] dark:bg-black/30 border border-slate-900/10 dark:border-white/10 p-4">
+                    <span className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
                       Before (Vague)
                     </span>
-                    <p className="text-sm text-slate-400 leading-relaxed">
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                       {result.rewrites.authorityBio.beforeVague}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-cyan-500/[0.06] border border-cyan-400/25 p-4">
-                    <span className="block text-xs font-medium text-cyan-300 mb-2">
+                  <div className="rounded-xl bg-cyan-500/[0.08] dark:bg-cyan-500/[0.06] border border-cyan-500/30 dark:border-cyan-400/25 p-4">
+                    <span className="block text-xs font-medium text-cyan-700 dark:text-cyan-300 mb-2">
                       After (LLM-Optimized)
                     </span>
-                    <p className="text-sm text-white leading-relaxed">
+                    <p className="text-sm text-slate-900 dark:text-white leading-relaxed">
                       {result.rewrites.authorityBio.afterOptimized}
                     </p>
                   </div>
@@ -617,10 +784,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               {/* 5 High-Intent Q&A Blocks */}
               <div className="space-y-3">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h4 className="font-display text-base font-semibold text-white">
+                  <h4 className="font-display text-base font-semibold text-slate-900 dark:text-white">
                     5 High-Intent AI Answer Extraction FAQs
                   </h4>
-                  <span className="text-xs text-slate-400 tabular-nums">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     {result.rewrites.faqs.length} blocks
                   </span>
                 </div>
@@ -632,16 +799,16 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="space-y-1">
-                        <span className="text-xs text-cyan-300 font-medium">
+                        <span className="text-xs text-cyan-700 dark:text-cyan-300 font-medium">
                           Q{idx + 1} · {faq.intentType}
                         </span>
-                        <h5 className="font-display text-sm sm:text-base font-semibold text-white">
+                        <h5 className="font-display text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
                           {faq.question}
                         </h5>
                       </div>
                       <CopyButton text={`${faq.question}\n\n${faq.answer}`} />
                     </div>
-                    <p className="text-sm text-slate-300 leading-relaxed">
+                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                       {faq.answer}
                     </p>
                   </div>
@@ -654,12 +821,12 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           {activeTab === 'schema' && (
             <div key="tab-schema" className="space-y-4 tab-panel-enter">
               <div>
-                <h3 className="font-display text-lg font-semibold text-white">
+                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
                   One-Click JSON-LD Schema Generator
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                   Paste directly inside your website&apos;s{' '}
-                  <code className="text-cyan-300">&lt;head&gt;</code> tag to
+                  <code className="text-cyan-700 dark:text-cyan-300">&lt;head&gt;</code> tag to
                   anchor entity facts and FAQ pairs for LLM crawlers.
                 </p>
               </div>
@@ -673,10 +840,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               {/* Prompt Simulator */}
               <div className="space-y-4">
                 <div>
-                  <h3 className="font-display text-lg font-semibold text-white">
+                  <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
                     Live AI Buyer Prompt Simulator
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                     Copy and test these 5 high-intent buyer queries in ChatGPT,
                     Gemini, or Perplexity to benchmark live brand recall.
                   </p>
@@ -686,10 +853,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   {result.promptSimulations.map((sim, idx) => {
                     const likelihoodTone =
                       sim.citationLikelihood === 'High'
-                        ? 'text-emerald-300'
+                        ? 'text-emerald-700 dark:text-emerald-300'
                         : sim.citationLikelihood === 'Moderate'
-                          ? 'text-cyan-300'
-                          : 'text-amber-300';
+                          ? 'text-cyan-700 dark:text-cyan-300'
+                          : 'text-amber-700 dark:text-amber-300';
                     return (
                       <div
                         key={idx}
@@ -697,7 +864,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="space-y-1 min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                               <span>{sim.targetPlatform}</span>
                               <span aria-hidden="true">·</span>
                               <span>{sim.buyerIntent}</span>
@@ -706,28 +873,28 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                                 {sim.citationLikelihood} Citation Likelihood
                               </span>
                             </div>
-                            <p className="font-display text-sm sm:text-base font-medium text-white flex items-start gap-2 pt-1">
-                              <MessageSquareText className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" />
+                            <p className="font-display text-sm sm:text-base font-medium text-slate-900 dark:text-white flex items-start gap-2 pt-1">
+                              <MessageSquareText className="w-4 h-4 text-cyan-600 dark:text-cyan-300 shrink-0 mt-0.5" />
                               <span>&ldquo;{sim.prompt}&rdquo;</span>
                             </p>
                           </div>
                           <CopyButton text={sim.prompt} label="Copy Prompt" />
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-white/[0.07] text-xs leading-relaxed">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-900/[0.08] dark:border-white/[0.07] text-xs leading-relaxed">
                           <div>
-                            <span className="block font-medium text-slate-400 mb-1">
+                            <span className="block font-medium text-slate-500 dark:text-slate-400 mb-1">
                               Predicted AI Response Behavior
                             </span>
-                            <p className="text-slate-300">
+                            <p className="text-slate-700 dark:text-slate-300">
                               {sim.predictedBehavior}
                             </p>
                           </div>
                           <div>
-                            <span className="block font-medium text-emerald-300 mb-1">
+                            <span className="block font-medium text-emerald-700 dark:text-emerald-300 mb-1">
                               Winning Authority Move
                             </span>
-                            <p className="text-slate-200">{sim.winningMove}</p>
+                            <p className="text-slate-800 dark:text-slate-200">{sim.winningMove}</p>
                           </div>
                         </div>
                       </div>
@@ -737,19 +904,19 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               </div>
 
               {/* 30-Day Authority Checklist */}
-              <div className="space-y-4 pt-6 border-t border-white/10">
+              <div className="space-y-4 pt-6 border-t border-slate-900/10 dark:border-white/10">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
-                    <h3 className="font-display text-lg font-semibold text-white">
+                    <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
                       30-Day AI Authority Execution Checklist
                     </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       Click milestones as you ship them. Progress saves
                       automatically in your browser.
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="font-mono text-sm font-semibold text-emerald-300 tabular-nums">
+                    <span className="font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
                       {completedCount} / {totalChecklist} completed ·{' '}
                       {completionPct}%
                     </span>
@@ -757,9 +924,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 </div>
 
                 {/* Live Completion Progress Bar */}
-                <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div className="h-2.5 w-full rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-300 spring-transition"
+                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-amber-400 spring-transition"
                     style={{ width: `${completionPct}%` }}
                   />
                 </div>
@@ -774,18 +941,18 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                         onClick={() => toggleChecklistTask(item.id)}
                         className={`w-full text-left rounded-2xl p-4 flex items-start gap-3.5 transition-all cursor-pointer spring-transition border ${
                           done
-                            ? 'bg-emerald-500/[0.07] border-emerald-400/30'
-                            : 'bg-white/[0.025] hover:bg-white/[0.05] border-white/10'
+                            ? 'bg-emerald-500/[0.09] dark:bg-emerald-500/[0.07] border-emerald-500/35 dark:border-emerald-400/30'
+                            : 'bg-slate-900/[0.025] dark:bg-white/[0.025] hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.05] border-slate-900/10 dark:border-white/10'
                         }`}
                       >
                         {done ? (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                         ) : (
-                          <Circle className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" />
+                          <Circle className="w-5 h-5 text-slate-400 dark:text-slate-500 shrink-0 mt-0.5" />
                         )}
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-1">
-                            <span className="font-medium text-cyan-300">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <span className="font-medium text-cyan-700 dark:text-cyan-300">
                               {item.week}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -796,8 +963,8 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                           <p
                             className={`text-sm leading-relaxed ${
                               done
-                                ? 'text-slate-400 line-through'
-                                : 'text-slate-100'
+                                ? 'text-slate-500 dark:text-slate-400 line-through'
+                                : 'text-slate-800 dark:text-slate-100'
                             }`}
                           >
                             {item.task}

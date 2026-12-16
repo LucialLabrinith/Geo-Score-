@@ -75,15 +75,15 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
   };
 
   const inputClass =
-    'w-full rounded-xl bg-[#04070f]/85 border border-white/12 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 transition-colors focus:outline-none focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20';
+    'w-full rounded-xl bg-white/90 dark:bg-[#04070f]/85 border border-slate-900/12 dark:border-white/12 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-500/20';
 
   return (
     <aside className="glass-panel rounded-3xl p-5 sm:p-6 no-print">
       <div className="mb-5">
-        <h2 className="font-display text-lg font-semibold text-white">
+        <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
           Brand Entity Console
         </h2>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
           Configure your entity profile to benchmark AI answer citations.
         </p>
       </div>
@@ -92,7 +92,7 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
         <div>
           <label
             htmlFor="brandName"
-            className="block text-xs font-medium text-slate-300 mb-1.5"
+            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
           >
             Brand / Business Name
           </label>
@@ -110,7 +110,7 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
         <div>
           <label
             htmlFor="websiteUrl"
-            className="block text-xs font-medium text-slate-300 mb-1.5"
+            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
           >
             Website URL
           </label>
@@ -129,7 +129,7 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
           <div>
             <label
               htmlFor="industry"
-              className="block text-xs font-medium text-slate-300 mb-1.5"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
               Industry / Niche
             </label>
@@ -147,7 +147,7 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
           <div>
             <label
               htmlFor="targetRegion"
-              className="block text-xs font-medium text-slate-300 mb-1.5"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
               Target City / Region
             </label>
@@ -166,7 +166,7 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
         <div>
           <label
             htmlFor="primaryOffer"
-            className="block text-xs font-medium text-slate-300 mb-1.5"
+            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
           >
             Primary Product / Service
           </label>
@@ -182,7 +182,7 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
         </div>
 
         <div>
-          <span className="block text-xs font-medium text-slate-300 mb-1.5">
+          <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Top 2 Competitors
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
@@ -207,7 +207,7 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
 
         {/* Interactive Tone / Goal Selector */}
         <div>
-          <span className="block text-xs font-medium text-slate-300 mb-2">
+          <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">
             Citation Strategy Goal
           </span>
           <div className="flex flex-col gap-1.5">
@@ -220,13 +220,13 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
                   onClick={() => updateField('goal', goal)}
                   className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer spring-transition flex items-center justify-between gap-2 ${
                     active
-                      ? 'bg-gradient-to-r from-emerald-500/20 to-cyan-500/15 text-emerald-200 border border-emerald-400/45 shadow-sm shadow-emerald-500/10'
-                      : 'bg-white/[0.03] hover:bg-white/[0.06] text-slate-300 border border-white/10'
+                      ? 'bg-emerald-500/15 dark:bg-gradient-to-r dark:from-emerald-500/20 dark:to-cyan-500/15 text-emerald-900 dark:text-emerald-200 border border-emerald-500/45 shadow-sm shadow-emerald-500/10'
+                      : 'bg-slate-900/[0.03] dark:bg-white/[0.03] hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-900/10 dark:border-white/10'
                   }`}
                 >
                   <span className="truncate">{goal}</span>
                   {active && (
-                    <span className="text-[11px] font-semibold text-emerald-300 shrink-0">
+                    <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
                       Active
                     </span>
                   )}
@@ -237,13 +237,13 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
         </div>
 
         {errorMessage && (
-          <div className="rounded-xl bg-amber-500/10 border border-amber-400/35 p-3.5 text-xs text-amber-200 leading-relaxed space-y-2">
+          <div className="rounded-xl bg-amber-500/12 border border-amber-500/35 p-3.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed space-y-2">
             <p>{errorMessage}</p>
             {errorMessage.toLowerCase().includes('key') && (
               <button
                 type="button"
                 onClick={onOpenVault}
-                className="text-xs font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-4 cursor-pointer"
+                className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline underline-offset-4 cursor-pointer"
               >
                 Open API Key Vault
               </button>
@@ -265,7 +265,7 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
                 ? 'opacity 200ms ease'
                 : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease',
             }}
-            className="group relative w-full overflow-hidden rounded-xl px-5 py-3.5 text-sm font-semibold text-slate-950 bg-gradient-to-r from-emerald-400 via-cyan-300 to-emerald-400 shadow-lg shadow-emerald-500/25 hover:brightness-105 disabled:opacity-80 disabled:cursor-wait cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            className="group relative w-full overflow-hidden rounded-xl px-5 py-3.5 text-sm font-semibold text-slate-950 bg-gradient-to-r from-emerald-400 via-cyan-300 to-emerald-400 shadow-lg shadow-emerald-500/25 hover:brightness-105 disabled:opacity-80 disabled:cursor-wait cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
           >
             <span className="relative z-10 flex items-center justify-center gap-2 whitespace-nowrap">
               {isLoading ? (
@@ -285,13 +285,13 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
 
           {isLoading && (
             <div className="mt-3 space-y-1.5">
-              <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-300 spring-transition"
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-amber-400 spring-transition"
                   style={{ width: `${((stageIndex + 1) / AUDIT_STAGES.length) * 100}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
+              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 <span>Stage {stageIndex + 1} of 3</span>
                 <span>Live Search Grounding</span>
               </div>

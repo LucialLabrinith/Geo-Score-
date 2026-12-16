@@ -95,19 +95,19 @@ export const JsonLdHighlighter: React.FC<JsonLdHighlighterProps> = ({
 
   return (
     <div className="glass-panel rounded-2xl overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-b border-white/10 bg-white/[0.02]">
+      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-b border-slate-900/10 dark:border-white/10 bg-slate-900/[0.02] dark:bg-white/[0.02]">
         <div className="min-w-0">
-          <h3 className="font-display text-base font-semibold text-white">
+          <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">
             Structured Schema Payload
           </h3>
-          <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
+          <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 mt-0.5">
             <span>application/ld+json</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">{lines.length} lines</span>
             {graphCount > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="tabular-nums text-emerald-300">
+                <span className="tabular-nums text-emerald-700 dark:text-emerald-300 font-medium">
                   {graphCount} validated schema entities
                 </span>
               </>
@@ -118,11 +118,11 @@ export const JsonLdHighlighter: React.FC<JsonLdHighlighterProps> = ({
           text={readyScriptTag}
           label="Copy Ready-to-Paste <script>"
           copiedLabel="Copied!"
-          className="bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/35 text-emerald-200"
+          className="bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/35 text-emerald-800 dark:text-emerald-200"
         />
       </div>
 
-      <div className="overflow-x-auto p-5 bg-[#04070f]/80 max-h-[540px] overflow-y-auto">
+      <div className="overflow-x-auto p-5 bg-[#0a101f] max-h-[540px] overflow-y-auto">
         <pre className="font-mono text-[12.5px] leading-6">
           <code>
             <div className="flex">

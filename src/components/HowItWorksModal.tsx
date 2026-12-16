@@ -10,28 +10,28 @@ const PILLARS = [
   {
     icon: Compass,
     title: '01. Entity Clarity',
-    accent: 'text-emerald-300',
+    accent: 'text-emerald-600 dark:text-emerald-300',
     description:
       'Measures how unambiguously ChatGPT, Gemini, and Perplexity can identify who you are, what category you own, and where you operate without confusing you with similarly named competitors.',
   },
   {
     icon: Code2,
     title: '02. Schema Readiness',
-    accent: 'text-cyan-300',
+    accent: 'text-cyan-600 dark:text-cyan-300',
     description:
       'Evaluates machine-readable JSON-LD signals (Organization, LocalBusiness, and FAQPage graphs) that ground LLM retrieval and prevent hallucinated pricing, services, or locations.',
   },
   {
     icon: FileText,
     title: '03. Quotable Authority',
-    accent: 'text-amber-300',
+    accent: 'text-amber-600 dark:text-amber-300',
     description:
       'Transforms vague marketing fluff into dense, verifiable, fact-first statements and Q&A blocks designed specifically for zero-click AI answer extraction.',
   },
   {
     icon: Layers,
     title: '04. Competitor Edge',
-    accent: 'text-emerald-300',
+    accent: 'text-emerald-600 dark:text-emerald-300',
     description:
       'Benchmarks your positioning against top category rivals and surfaces high-intent buyer prompts plus a 30-day roadmap to win recurring AI citations.',
   },
@@ -45,7 +45,7 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 dark:bg-black/75 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="how-it-works-title"
@@ -55,11 +55,11 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
           <div>
             <h2
               id="how-it-works-title"
-              className="font-display text-2xl font-semibold text-white"
+              className="font-display text-2xl font-semibold text-slate-900 dark:text-white"
             >
               How Generative Engine Optimization Works
             </h2>
-            <p className="text-sm text-slate-400 mt-1">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
               Traditional SEO ranks blue links. GEO makes AI answer engines
               verify, quote, and recommend your brand by name.
             </p>
@@ -68,7 +68,7 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close How It Works"
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -84,11 +84,11 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
               >
                 <div className="flex items-center gap-2.5">
                   <Icon className={`w-4 h-4 ${pillar.accent}`} />
-                  <h3 className="font-display text-base font-semibold text-white">
+                  <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">
                     {pillar.title}
                   </h3>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   {pillar.description}
                 </p>
               </div>
@@ -96,9 +96,9 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
           })}
         </div>
 
-        <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-xs text-slate-400">
-            Tip: Click <span className="text-slate-200 font-medium">Live Demo Fill</span> in the top bar to test a full audit in seconds.
+        <div className="mt-6 pt-5 border-t border-slate-900/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            Tip: Click <span className="text-slate-900 dark:text-slate-200 font-medium">Live Demo Fill</span> in the top bar to test a full audit in seconds.
           </p>
           <button
             type="button"
