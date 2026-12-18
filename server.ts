@@ -83,12 +83,22 @@ async function startServer() {
         // Transparently run real Gemini analysis without live search tool when shared server search quota is exhausted
         groundingNotice =
           'Shared server Search Grounding quota is temporarily exhausted. The audit below was generated live by Gemini without external web search URLs—save your own free Gemini API key in the API Key Vault for real-time Google Search grounding.';
-        interaction = await ai.interactions.create({
-          model: 'gemini-3.5-flash-lite',
-          input: userPrompt,
-          system_instruction: systemInstruction,
-          store: false,
-        });
+        try {
+          interaction = await ai.interactions.create({
+            model: 'gemini-3.5-flash-lite',
+            input: userPrompt,
+            system_instruction: systemInstruction,
+            store: false,
+          });
+        } catch {
+          interaction = await ai.interactions.create({
+            model: 'gemini-4-hydrogen',
+            input: userPrompt,
+            system_instruction: systemInstruction,
+            generation_config: { thinking_level: 'low' },
+            store: false,
+          });
+        }
       }
 
       const rawText = interaction.output_text?.trim();

@@ -1,5 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, ExternalLink, KeyRound, ShieldCheck, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  KeyRound,
+  Loader2,
+  ShieldCheck,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  type ApiKeyVerificationResult,
+  sanitizeApiKey,
+  verifyGeminiApiKey,
+} from '../services/auditService';
 
 interface ApiKeyVaultModalProps {
   isOpen: boolean;
@@ -18,25 +34,77 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
 }) => {
   const [draft, setDraft] = useState(currentKey);
   const [revealed, setRevealed] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [verification, setVerification] =
+    useState<ApiKeyVerificationResult | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setDraft(currentKey);
+      setVerification(null);
     }
   }, [isOpen, currentKey]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleVerify = async () => {
+    const cleaned = sanitizeApiKey(draft);
+    setDraft(cleaned);
+    setIsVerifying(true);
+    setVerification(null);
+    try {
+      const result = await verifyGeminiApiKey(cleaned);
+      setVerification(result);
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveKey(draft.trim());
-    onClose();
+    const cleaned = sanitizeApiKey(draft);
+    setDraft(cleaned);
+
+    if (!cleaned) {
+      onSaveKey('');
+      onClose();
+      return;
+    }
+
+    if (cleaned.length < 20) {
+      setVerification({
+        status: 'invalid-key',
+        headline: 'Key format looks incomplete',
+        detail:
+          'Paste your full Gemini API key starting with AIza... from Google AI Studio.',
+      });
+      return;
+    }
+
+    // Verify & save cleanly so the user immediately knows if the key is accepted
+    setIsVerifying(true);
+    try {
+      const result = await verifyGeminiApiKey(cleaned);
+      setVerification(result);
+      if (result.status === 'invalid-key') {
+        return;
+      }
+      onSaveKey(cleaned);
+      onClose();
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   const handleClear = () => {
     setDraft('');
+    setVerification(null);
     onSaveKey('');
   };
+
+  const isSuccess =
+    verification?.status === 'valid-grounded' ||
+    verification?.status === 'valid-direct';
 
   return (
     <div
@@ -45,7 +113,7 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
       aria-modal="true"
       aria-labelledby="vault-modal-title"
     >
-      <div className="w-full max-w-lg rounded-3xl glass-panel p-6 sm:p-7 tab-panel-enter">
+      <div className="w-full max-w-lg rounded-3xl glass-panel p-6 sm:p-7 tab-panel-enter max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-4 mb-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
@@ -78,20 +146,19 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
             <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" />
             <p>
               Your Gemini API key is stored exclusively in browser{' '}
-              <code className="text-cyan-700 dark:text-cyan-300">localStorage</code>{' '}
-              and runs real-time Google Search-grounded audits directly from
-              your browser.
+              <code className="text-cyan-700 dark:text-cyan-300">localStorage</code>.
+              New free-tier keys work automatically across active Gemini models and
+              fall back seamlessly if Search Grounding hits a free-tier limit.
             </p>
           </div>
           {serverKeyAvailable && !currentKey && (
             <p className="text-emerald-700 dark:text-emerald-300/90 pl-6">
-              Server environment key is also active for instant workspace trials
-              if you leave this field empty.
+              Server workspace key is also active—leave this empty to use the shared workspace key.
             </p>
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>
             <label
               htmlFor="gemini-byok-input"
@@ -104,7 +171,10 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
                 id="gemini-byok-input"
                 type={revealed ? 'text' : 'password'}
                 value={draft}
-                onChange={(e) => setDraft(e.target.value)}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  if (verification) setVerification(null);
+                }}
                 placeholder="AIzaSy..."
                 autoComplete="off"
                 className="w-full rounded-xl bg-white/95 dark:bg-[#04070f]/90 border border-slate-900/15 dark:border-white/15 px-4 py-3 pr-11 text-sm font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-500/20"
@@ -124,7 +194,28 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4 pt-1">
+          {/* Live Verification Banner */}
+          {verification && (
+            <div
+              className={`rounded-2xl p-3.5 border text-xs leading-relaxed flex items-start gap-2.5 ${
+                isSuccess
+                  ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-900 dark:text-emerald-100'
+                  : 'bg-amber-500/12 border-amber-500/40 text-amber-950 dark:text-amber-100'
+              }`}
+            >
+              {isSuccess ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-0.5">
+                <p className="font-semibold">{verification.headline}</p>
+                <p className="opacity-90">{verification.detail}</p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <a
               href="https://aistudio.google.com/apikey"
               target="_blank"
@@ -134,6 +225,22 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
               <span>Get a free Gemini key in Google AI Studio</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
+
+            <button
+              type="button"
+              onClick={() => void handleVerify()}
+              disabled={isVerifying || !draft.trim()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-cyan-800 dark:text-cyan-200 bg-cyan-500/12 hover:bg-cyan-500/20 border border-cyan-500/30 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              {isVerifying ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Testing Key...</span>
+                </>
+              ) : (
+                <span>Test Key</span>
+              )}
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-900/10 dark:border-white/10">
@@ -160,9 +267,17 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-950 bg-gradient-to-r from-emerald-400 to-cyan-400 hover:brightness-110 transition-all cursor-pointer whitespace-nowrap shadow-lg shadow-emerald-500/20"
+                disabled={isVerifying}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-950 bg-gradient-to-r from-emerald-400 to-cyan-400 hover:brightness-110 transition-all cursor-pointer whitespace-nowrap shadow-lg shadow-emerald-500/20 disabled:opacity-60"
               >
-                Save to Vault
+                {isVerifying ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Validating...</span>
+                  </>
+                ) : (
+                  <span>Save to Vault</span>
+                )}
               </button>
             </div>
           </div>

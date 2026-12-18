@@ -116,8 +116,16 @@ export default function App() {
 
   const handleSaveApiKey = (nextKey: string) => {
     saveStoredApiKey(nextKey);
-    setByokKey(nextKey);
+    const persisted = getStoredApiKey();
+    setByokKey(persisted);
     setErrorMessage(null);
+    showToast(
+      persisted
+        ? 'API key verified and saved to browser Vault'
+        : serverKeyAvailable
+          ? 'Cleared saved key — using server workspace key'
+          : 'Cleared saved API key'
+    );
   };
 
   const handleUnlockLicense = (licenseKey: string) => {
@@ -152,7 +160,7 @@ export default function App() {
           : 'Unable to complete the AI citation audit. Please check your API key and retry.';
       setErrorMessage(message);
       const code = (err as { code?: string })?.code;
-      if (code === 'MISSING_API_KEY') {
+      if (code === 'MISSING_API_KEY' || code === 'INVALID_API_KEY') {
         setIsVaultOpen(true);
       }
     } finally {

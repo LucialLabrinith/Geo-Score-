@@ -239,7 +239,9 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
         {errorMessage && (
           <div className="rounded-xl bg-amber-500/12 border border-amber-500/35 p-3.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed space-y-2">
             <p>{errorMessage}</p>
-            {errorMessage.toLowerCase().includes('key') && (
+            {(errorMessage.toLowerCase().includes('key') ||
+              errorMessage.toLowerCase().includes('quota') ||
+              errorMessage.includes('429')) && (
               <button
                 type="button"
                 onClick={onOpenVault}
