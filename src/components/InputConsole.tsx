@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Loader2, Sparkles } from 'lucide-react';
-import type { AuditGoal, AuditInput } from '../types/geo';
+import { ArrowRight, Globe, Loader2, Sparkles } from 'lucide-react';
+import type { ApiSettings, AuditGoal, AuditInput } from '../types/geo';
 
 interface InputConsoleProps {
   input: AuditInput;
@@ -9,6 +9,8 @@ interface InputConsoleProps {
   isLoading: boolean;
   errorMessage: string | null;
   onOpenVault: () => void;
+  apiSettings: ApiSettings;
+  onChangeApiSettings: (next: ApiSettings) => void;
 }
 
 const GOALS: AuditGoal[] = [
@@ -30,6 +32,8 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
   isLoading,
   errorMessage,
   onOpenVault,
+  apiSettings,
+  onChangeApiSettings,
 }) => {
   const [stageIndex, setStageIndex] = useState(0);
   const [magnet, setMagnet] = useState({ x: 0, y: 0 });
@@ -253,6 +257,52 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
           </div>
         )}
 
+        {/* Live Web Search Toggle & Model Tier Summary */}
+        <div className="rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.03] border border-slate-900/10 dark:border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-200">
+              <Globe className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-300 shrink-0" />
+              <span className="truncate">Live Web Search</span>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+              {apiSettings.proPaidMode
+                ? 'Pro Mode (gemini-2.5-pro)'
+                : 'Free-Tier Default (gemini-2.5-flash)'}
+              {' · '}
+              <button
+                type="button"
+                onClick={onOpenVault}
+                className="text-cyan-700 dark:text-cyan-300 hover:underline cursor-pointer"
+              >
+                Settings
+              </button>
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={apiSettings.liveWebSearch}
+            aria-label="Toggle Live Web Search"
+            onClick={() =>
+              onChangeApiSettings({
+                ...apiSettings,
+                liveWebSearch: !apiSettings.liveWebSearch,
+              })
+            }
+            className={`relative inline-flex items-center h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors ${
+              apiSettings.liveWebSearch
+                ? 'bg-emerald-500 border-emerald-400'
+                : 'bg-slate-300 dark:bg-white/15 border-slate-400/50 dark:border-white/15'
+            }`}
+          >
+            <span
+              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                apiSettings.liveWebSearch ? 'translate-x-4' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
+        </div>
+
         {/* Glowing Magnetic Primary CTA */}
         <div className="pt-1">
           <button
@@ -295,7 +345,11 @@ export const InputConsole: React.FC<InputConsoleProps> = ({
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 <span>Stage {stageIndex + 1} of 3</span>
-                <span>Live Search Grounding</span>
+                <span>
+                  {apiSettings.liveWebSearch
+                    ? 'Live Web Search'
+                    : 'Free-Tier Direct Mode'}
+                </span>
               </div>
             </div>
           )}

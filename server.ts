@@ -17,6 +17,23 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
 
+const FREE_TIER_MODE_BADGE =
+  'Generated in Free-Tier Mode (Add Tier 1 billing in AI Studio for Live Web Search)';
+
+function isQuotaOrPermissionError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    msg.includes('429') ||
+    msg.includes('400') ||
+    msg.includes('403') ||
+    msg.includes('quota') ||
+    msg.includes('too_many_requests') ||
+    msg.includes('resource_exhausted') ||
+    msg.includes('permission') ||
+    msg.includes('billing')
+  );
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
@@ -39,8 +56,11 @@ async function startServer() {
       return;
     }
 
-    const input = req.body as AuditInput | undefined;
-    if (!input || !input.brandName?.trim() || !input.websiteUrl?.trim()) {
+    const body = req.body as
+      | (AuditInput & { liveWebSearch?: boolean; proPaidMode?: boolean })
+      | undefined;
+
+    if (!body || !body.brandName?.trim() || !body.websiteUrl?.trim()) {
       res.status(400).json({
         code: 'INVALID_INPUT',
         error: 'Brand name and website URL are required to run an audit.',
@@ -48,57 +68,79 @@ async function startServer() {
       return;
     }
 
+    const liveWebSearch = body.liveWebSearch !== false;
+    const proPaidMode = body.proPaidMode === true;
+
+    const modelCascade = proPaidMode
+      ? ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-4-hydrogen']
+      : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'];
+
     try {
       const ai = new GoogleGenAI({
         apiKey,
         httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
       });
 
-      const { systemInstruction, userPrompt } =
-        buildGroundedGeoAuditPrompt(input);
+      const { systemInstruction, userPrompt } = buildGroundedGeoAuditPrompt(body);
 
-      let interaction;
+      let interaction: Awaited<ReturnType<typeof ai.interactions.create>> | null = null;
+      let usedGroundSearch = false;
+      let freeTierMode = !liveWebSearch;
       let groundingNotice: string | undefined;
+      let modelUsed = modelCascade[0];
+      let lastErr: unknown;
 
-      try {
-        interaction = await ai.interactions.create({
-          model: 'gemini-3.5-flash-lite',
-          input: userPrompt,
-          system_instruction: systemInstruction,
-          tools: [{ type: 'google_search' }],
-          store: false,
-        });
-      } catch (searchErr) {
-        const errMsg =
-          searchErr instanceof Error ? searchErr.message : String(searchErr);
-        const isQuota =
-          errMsg.includes('429') ||
-          errMsg.toLowerCase().includes('quota') ||
-          errMsg.toLowerCase().includes('too_many_requests');
-
-        if (!isQuota) {
-          throw searchErr;
+      // Phase 1: Try WITH google_search if Live Web Search is enabled
+      if (liveWebSearch) {
+        for (const model of modelCascade) {
+          try {
+            interaction = await ai.interactions.create({
+              model,
+              input: userPrompt,
+              system_instruction: systemInstruction,
+              tools: [{ type: 'google_search' }],
+              store: false,
+            });
+            usedGroundSearch = true;
+            modelUsed = model;
+            break;
+          } catch (err) {
+            lastErr = err;
+            if (isQuotaOrPermissionError(err)) {
+              freeTierMode = true;
+              break;
+            }
+          }
         }
+      }
 
-        // Transparently run real Gemini analysis without live search tool when shared server search quota is exhausted
-        groundingNotice =
-          'Shared server Search Grounding quota is temporarily exhausted. The audit below was generated live by Gemini without external web search URLs—save your own free Gemini API key in the API Key Vault for real-time Google Search grounding.';
-        try {
-          interaction = await ai.interactions.create({
-            model: 'gemini-3.5-flash-lite',
-            input: userPrompt,
-            system_instruction: systemInstruction,
-            store: false,
-          });
-        } catch {
-          interaction = await ai.interactions.create({
-            model: 'gemini-4-hydrogen',
-            input: userPrompt,
-            system_instruction: systemInstruction,
-            generation_config: { thinking_level: 'low' },
-            store: false,
-          });
+      // Phase 2: Automatic Free-Tier fallback WITHOUT google_search
+      if (!interaction) {
+        const directInstruction = `${systemInstruction}\n\nNOTE: External web search grounding is disabled or in Free-Tier Mode for this request. Complete every JSON audit field thoroughly using your training knowledge, brand positioning benchmarks, and GEO best practices.`;
+
+        for (const model of modelCascade) {
+          try {
+            interaction = await ai.interactions.create({
+              model,
+              input: userPrompt,
+              system_instruction: directInstruction,
+              ...(model.startsWith('gemini-4-')
+                ? { generation_config: { thinking_level: 'low' } }
+                : {}),
+              store: false,
+            });
+            modelUsed = model;
+            freeTierMode = true;
+            groundingNotice = FREE_TIER_MODE_BADGE;
+            break;
+          } catch (err) {
+            lastErr = err;
+          }
         }
+      }
+
+      if (!interaction) {
+        throw lastErr || new Error('Gemini audit request failed.');
       }
 
       const rawText = interaction.output_text?.trim();
@@ -112,45 +154,47 @@ async function startServer() {
       const rawSources: GroundingSource[] = [];
       const searchQueries: string[] = [];
 
-      for (const step of interaction.steps ?? []) {
-        const s = step as {
-          type?: string;
-          arguments?: { queries?: string[] };
-          result?: Array<{ url?: string; title?: string }>;
-          content?: Array<{
+      if (usedGroundSearch) {
+        for (const step of interaction.steps ?? []) {
+          const s = step as {
             type?: string;
-            annotations?: Array<{
+            arguments?: { queries?: string[] };
+            result?: Array<{ url?: string; title?: string }>;
+            content?: Array<{
               type?: string;
-              url?: string;
-              title?: string;
+              annotations?: Array<{
+                type?: string;
+                url?: string;
+                title?: string;
+              }>;
             }>;
-          }>;
-        };
+          };
 
-        if (s.type === 'google_search_call' && Array.isArray(s.arguments?.queries)) {
-          for (const q of s.arguments.queries) {
-            if (typeof q === 'string' && q.trim()) {
-              searchQueries.push(q.trim());
+          if (s.type === 'google_search_call' && Array.isArray(s.arguments?.queries)) {
+            for (const q of s.arguments.queries) {
+              if (typeof q === 'string' && q.trim()) {
+                searchQueries.push(q.trim());
+              }
             }
-          }
-        } else if (s.type === 'google_search_result' && Array.isArray(s.result)) {
-          for (const item of s.result) {
-            if (item?.url) {
-              rawSources.push({
-                url: item.url,
-                title: item.title || item.url,
-              });
+          } else if (s.type === 'google_search_result' && Array.isArray(s.result)) {
+            for (const item of s.result) {
+              if (item?.url) {
+                rawSources.push({
+                  url: item.url,
+                  title: item.title || item.url,
+                });
+              }
             }
-          }
-        } else if (s.type === 'model_output') {
-          for (const block of s.content ?? []) {
-            if (block.type === 'text') {
-              for (const ann of block.annotations ?? []) {
-                if (ann.type === 'url_citation' && ann.url) {
-                  rawSources.push({
-                    url: ann.url,
-                    title: ann.title || ann.url,
-                  });
+          } else if (s.type === 'model_output') {
+            for (const block of s.content ?? []) {
+              if (block.type === 'text') {
+                for (const ann of block.annotations ?? []) {
+                  if (ann.type === 'url_citation' && ann.url) {
+                    rawSources.push({
+                      url: ann.url,
+                      title: ann.title || ann.url,
+                    });
+                  }
                 }
               }
             }
@@ -163,6 +207,8 @@ async function startServer() {
 
       res.json({
         ...parsed,
+        freeTierMode,
+        modelUsed,
         groundingNotice,
         groundingSources,
         searchQueries: Array.from(new Set(searchQueries)),
@@ -170,14 +216,11 @@ async function startServer() {
     } catch (error) {
       const rawMsg =
         error instanceof Error ? error.message : 'Unexpected Gemini API error.';
-      const isQuota =
-        rawMsg.includes('429') ||
-        rawMsg.toLowerCase().includes('quota') ||
-        rawMsg.toLowerCase().includes('too_many_requests');
+      const isQuota = isQuotaOrPermissionError(error);
       res.status(isQuota ? 429 : 500).json({
         code: isQuota ? 'QUOTA_EXCEEDED' : 'AUDIT_ERROR',
         error: isQuota
-          ? 'Live Search Grounding quota on the shared demo key is temporarily busy. Open the API Key Vault to use your own free Gemini API key or retry in 30 seconds.'
+          ? 'Free-tier quota on the shared demo key is temporarily busy. Open the API Key Vault to use your own Gemini API key or retry in 30 seconds.'
           : rawMsg,
       });
     }

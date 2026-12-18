@@ -460,6 +460,8 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         searchQueries={result.searchQueries || []}
         groundingSummary={result.groundingSummary}
         groundingNotice={result.groundingNotice}
+        freeTierMode={result.freeTierMode}
+        modelUsed={result.modelUsed}
         brandName={input.brandName}
         onOpenVault={onOpenVault}
       />

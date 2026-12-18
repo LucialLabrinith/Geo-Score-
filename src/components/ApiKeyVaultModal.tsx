@@ -5,9 +5,11 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
+  Globe,
   KeyRound,
   Loader2,
   ShieldCheck,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -16,6 +18,7 @@ import {
   sanitizeApiKey,
   verifyGeminiApiKey,
 } from '../services/auditService';
+import type { ApiSettings } from '../types/geo';
 
 interface ApiKeyVaultModalProps {
   isOpen: boolean;
@@ -23,6 +26,8 @@ interface ApiKeyVaultModalProps {
   currentKey: string;
   onSaveKey: (key: string) => void;
   serverKeyAvailable: boolean;
+  apiSettings: ApiSettings;
+  onChangeApiSettings: (next: ApiSettings) => void;
 }
 
 export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
@@ -31,6 +36,8 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
   currentKey,
   onSaveKey,
   serverKeyAvailable,
+  apiSettings,
+  onChangeApiSettings,
 }) => {
   const [draft, setDraft] = useState(currentKey);
   const [revealed, setRevealed] = useState(false);
@@ -53,7 +60,7 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
     setIsVerifying(true);
     setVerification(null);
     try {
-      const result = await verifyGeminiApiKey(cleaned);
+      const result = await verifyGeminiApiKey(cleaned, apiSettings);
       setVerification(result);
     } finally {
       setIsVerifying(false);
@@ -81,10 +88,9 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
       return;
     }
 
-    // Verify & save cleanly so the user immediately knows if the key is accepted
     setIsVerifying(true);
     try {
-      const result = await verifyGeminiApiKey(cleaned);
+      const result = await verifyGeminiApiKey(cleaned, apiSettings);
       setVerification(result);
       if (result.status === 'invalid-key') {
         return;
@@ -124,10 +130,10 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
                 id="vault-modal-title"
                 className="font-display text-xl font-semibold text-slate-900 dark:text-white"
               >
-                API Key Vault
+                API Key Vault &amp; Model Settings
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                Zero-server BYOK storage · Saved locally in your browser
+                Zero-server BYOK storage · Free-tier compatible defaults
               </p>
             </div>
           </div>
@@ -145,10 +151,11 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
           <div className="flex items-start gap-2.5">
             <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" />
             <p>
-              Your Gemini API key is stored exclusively in browser{' '}
+              Saved in browser{' '}
               <code className="text-cyan-700 dark:text-cyan-300">localStorage</code>.
-              New free-tier keys work automatically across active Gemini models and
-              fall back seamlessly if Search Grounding hits a free-tier limit.
+              Defaults to <code className="text-emerald-700 dark:text-emerald-300">gemini-2.5-flash</code>{' '}
+              (with automatic <code className="text-emerald-700 dark:text-emerald-300">gemini-2.5-flash-lite</code>{' '}
+              fallback) and cleanly bypasses Search Grounding if your free-tier key hits a 429/400 limit.
             </p>
           </div>
           {serverKeyAvailable && !currentKey && (
@@ -156,6 +163,81 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
               Server workspace key is also active—leave this empty to use the shared workspace key.
             </p>
           )}
+        </div>
+
+        {/* Model & Grounding Settings */}
+        <div className="space-y-3 mb-5">
+          <div className="rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.03] border border-slate-900/10 dark:border-white/10 p-3.5 flex items-center justify-between gap-4">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
+                <Globe className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-300 shrink-0" />
+                <span>Live Web Search</span>
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                Attempts Google Search Grounding first and automatically falls back to Free-Tier Mode on 429/400.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={apiSettings.liveWebSearch}
+              aria-label="Toggle Live Web Search"
+              onClick={() => {
+                onChangeApiSettings({
+                  ...apiSettings,
+                  liveWebSearch: !apiSettings.liveWebSearch,
+                });
+                setVerification(null);
+              }}
+              className={`relative inline-flex items-center h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors ${
+                apiSettings.liveWebSearch
+                  ? 'bg-emerald-500 border-emerald-400'
+                  : 'bg-slate-300 dark:bg-white/15 border-slate-400/50 dark:border-white/15'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  apiSettings.liveWebSearch ? 'translate-x-5' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.03] border border-slate-900/10 dark:border-white/10 p-3.5 flex items-center justify-between gap-4">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
+                <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
+                <span>Pro / Paid API Key Mode</span>
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                Uses <code className="font-mono">gemini-2.5-pro</code> instead of Free-tier <code className="font-mono">gemini-2.5-flash</code>. Requires Tier 1 billing.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={apiSettings.proPaidMode}
+              aria-label="Toggle Pro / Paid API Key Mode"
+              onClick={() => {
+                onChangeApiSettings({
+                  ...apiSettings,
+                  proPaidMode: !apiSettings.proPaidMode,
+                });
+                setVerification(null);
+              }}
+              className={`relative inline-flex items-center h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors ${
+                apiSettings.proPaidMode
+                  ? 'bg-amber-500 border-amber-400'
+                  : 'bg-slate-300 dark:bg-white/15 border-slate-400/50 dark:border-white/15'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  apiSettings.proPaidMode ? 'translate-x-5' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
@@ -194,7 +276,6 @@ export const ApiKeyVaultModal: React.FC<ApiKeyVaultModalProps> = ({
             </div>
           </div>
 
-          {/* Live Verification Banner */}
           {verification && (
             <div
               className={`rounded-2xl p-3.5 border text-xs leading-relaxed flex items-start gap-2.5 ${

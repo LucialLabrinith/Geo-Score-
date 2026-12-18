@@ -4,6 +4,7 @@ import {
   normalizeAuditResult,
 } from '../lib/geoSchema';
 import type {
+  ApiSettings,
   AuditInput,
   GeoAuditResult,
   GroundingSource,
@@ -12,6 +13,11 @@ import type {
 export const API_KEY_STORAGE_KEY = 'geo_score_pro_gemini_api_key';
 export const LICENSE_STORAGE_KEY = 'geo_score_pro_license_key';
 export const CHECKLIST_STORAGE_PREFIX = 'geo_score_pro_checklist_';
+export const LIVE_SEARCH_STORAGE_KEY = 'geo_score_pro_live_search';
+export const PRO_MODE_STORAGE_KEY = 'geo_score_pro_paid_mode';
+
+export const FREE_TIER_MODE_BADGE =
+  'Generated in Free-Tier Mode (Add Tier 1 billing in AI Studio for Live Web Search)';
 
 export function sanitizeApiKey(rawKey: string): string {
   return rawKey
@@ -45,6 +51,34 @@ export function saveStoredApiKey(key: string): void {
     }
   } catch {
     // Ignore storage quota errors
+  }
+}
+
+export function getStoredApiSettings(): ApiSettings {
+  try {
+    const liveSearchRaw = localStorage.getItem(LIVE_SEARCH_STORAGE_KEY);
+    const proModeRaw = localStorage.getItem(PRO_MODE_STORAGE_KEY);
+    return {
+      liveWebSearch: liveSearchRaw === null ? true : liveSearchRaw === 'true',
+      proPaidMode: proModeRaw === 'true',
+    };
+  } catch {
+    return { liveWebSearch: true, proPaidMode: false };
+  }
+}
+
+export function saveStoredApiSettings(settings: ApiSettings): void {
+  try {
+    localStorage.setItem(
+      LIVE_SEARCH_STORAGE_KEY,
+      settings.liveWebSearch ? 'true' : 'false'
+    );
+    localStorage.setItem(
+      PRO_MODE_STORAGE_KEY,
+      settings.proPaidMode ? 'true' : 'false'
+    );
+  } catch {
+    // Ignore storage errors
   }
 }
 
@@ -89,6 +123,24 @@ function isInvalidKeyError(status: number, payload: GeminiRestResponse | null): 
   return status === 401;
 }
 
+function isQuotaOrToolPermissionError(
+  status: number,
+  payload: GeminiRestResponse | null
+): boolean {
+  if (status === 429 || status === 400 || status === 403) return true;
+  const msg = (payload?.error?.message || '').toLowerCase();
+  const errStatus = (payload?.error?.status || '').toUpperCase();
+  return (
+    errStatus === 'RESOURCE_EXHAUSTED' ||
+    errStatus === 'PERMISSION_DENIED' ||
+    msg.includes('quota') ||
+    msg.includes('rate limit') ||
+    msg.includes('too many requests') ||
+    msg.includes('billing') ||
+    msg.includes('search')
+  );
+}
+
 function isQuotaError(status: number, payload: GeminiRestResponse | null): boolean {
   if (status === 429) return true;
   const msg = (payload?.error?.message || '').toLowerCase();
@@ -99,6 +151,15 @@ function isQuotaError(status: number, payload: GeminiRestResponse | null): boole
     msg.includes('rate limit') ||
     msg.includes('too many requests')
   );
+}
+
+function getModelCascade(proPaidMode: boolean): string[] {
+  if (proPaidMode) {
+    // Only use gemini-2.5-pro when user explicitly enables Pro / Paid API Key Mode
+    return ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-4-hydrogen'];
+  }
+  // Free-tier default: gemini-2.5-flash with automatic fallback to gemini-2.5-flash-lite (and 3.5-flash-lite for newer keys)
+  return ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'];
 }
 
 async function callGeminiGenerateContent(
@@ -151,7 +212,8 @@ export interface ApiKeyVerificationResult {
 }
 
 export async function verifyGeminiApiKey(
-  rawKey: string
+  rawKey: string,
+  settings: ApiSettings = getStoredApiSettings()
 ): Promise<ApiKeyVerificationResult> {
   const apiKey = sanitizeApiKey(rawKey);
   if (!apiKey || apiKey.length < 20) {
@@ -164,7 +226,6 @@ export async function verifyGeminiApiKey(
   }
 
   try {
-    // 1. Instant key validation against models endpoint (zero token consumption)
     const listRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
     );
@@ -181,10 +242,11 @@ export async function verifyGeminiApiKey(
       }
     }
 
-    // 2. Test direct generation quota on active fast models
+    const candidates = getModelCascade(settings.proPaidMode);
     let workingDirectModel = '';
     let lastQuotaMessage = '';
-    for (const model of ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-4-hydrogen']) {
+
+    for (const model of candidates) {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
@@ -222,7 +284,16 @@ export async function verifyGeminiApiKey(
       };
     }
 
-    // 3. Probe whether Google Search Grounding tool is also enabled on this key
+    if (!settings.liveWebSearch) {
+      return {
+        status: 'valid-direct',
+        workingModel: workingDirectModel,
+        headline: `Verified & Ready in Free-Tier Mode (${workingDirectModel})`,
+        detail:
+          'Live Web Search is disabled, so audits run directly on your Gemini key with zero grounding quota overhead.',
+      };
+    }
+
     const searchProbe = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${workingDirectModel}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
@@ -248,9 +319,8 @@ export async function verifyGeminiApiKey(
     return {
       status: 'valid-direct',
       workingModel: workingDirectModel,
-      headline: `Accepted & Ready for Audits (${workingDirectModel})`,
-      detail:
-        'Your key works for full GEO Score Pro audits. Note: Google Search Grounding is rate-limited on this free-tier key, so audits will automatically run in Direct Gemini Mode without throwing a 429 error.',
+      headline: `Accepted & Ready (${workingDirectModel})`,
+      detail: FREE_TIER_MODE_BADGE,
     };
   } catch (err) {
     return {
@@ -266,59 +336,64 @@ export async function verifyGeminiApiKey(
 
 async function runClientSideByokAudit(
   input: AuditInput,
-  rawApiKey: string
+  rawApiKey: string,
+  settings: ApiSettings
 ): Promise<GeoAuditResult> {
   const apiKey = sanitizeApiKey(rawApiKey);
   const { systemInstruction, userPrompt } = buildGroundedGeoAuditPrompt(input);
-
-  const groundedModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
-  const directModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-4-hydrogen'];
+  const modelCascade = getModelCascade(settings.proPaidMode);
 
   let succeededPayload: GeminiRestResponse | null = null;
   let usedGroundSearch = false;
-  let groundingNotice: string | undefined;
-  let sawQuotaOnSearch = false;
+  let freeTierFallback = !settings.liveWebSearch;
+  let modelUsed = modelCascade[0];
   let lastStatus = 0;
   let lastPayload: GeminiRestResponse | null = null;
 
-  // Phase 1: Attempt live Google Search Grounding across supported models
-  for (const model of groundedModels) {
-    const { status, payload } = await callGeminiGenerateContent(
-      model,
-      apiKey,
-      systemInstruction,
-      userPrompt,
-      true
-    );
-    lastStatus = status;
-    lastPayload = payload;
+  // Phase 1: Attempt WITH Google Search Grounding ONLY if user enabled "Live Web Search"
+  if (settings.liveWebSearch) {
+    for (const model of modelCascade) {
+      const { status, payload } = await callGeminiGenerateContent(
+        model,
+        apiKey,
+        systemInstruction,
+        userPrompt,
+        true
+      );
+      lastStatus = status;
+      lastPayload = payload;
 
-    if (isInvalidKeyError(status, payload)) {
-      const err = new Error(
-        payload?.error?.message ||
-          'Your saved Gemini API key was rejected by Google AI Studio. Open the API Key Vault to update it.'
-      ) as Error & { code?: string };
-      err.code = 'INVALID_API_KEY';
-      throw err;
-    }
+      if (isInvalidKeyError(status, payload)) {
+        const err = new Error(
+          payload?.error?.message ||
+            'Your saved Gemini API key was rejected by Google AI Studio. Open the API Key Vault to update it.'
+        ) as Error & { code?: string };
+        err.code = 'INVALID_API_KEY';
+        throw err;
+      }
 
-    if (status >= 200 && status < 300 && payload?.candidates?.[0]) {
-      succeededPayload = payload;
-      usedGroundSearch = true;
-      break;
-    }
+      if (status >= 200 && status < 300 && payload?.candidates?.[0]) {
+        succeededPayload = payload;
+        usedGroundSearch = true;
+        modelUsed = model;
+        break;
+      }
 
-    if (isQuotaError(status, payload)) {
-      sawQuotaOnSearch = true;
+      // Immediately catch 429 or 400 quota/permission error on googleSearch so we can retry without tools
+      if (isQuotaOrToolPermissionError(status, payload)) {
+        freeTierFallback = true;
+        break;
+      }
+      // On 404 (e.g. gemini-2.5-flash unavailable on newest projects), try next model in cascade
     }
   }
 
-  // Phase 2: Free-tier AI Studio keys frequently return 429 for googleSearch tool even when
-  // direct model quota is healthy. Automatically fall back to direct JSON audit analysis.
+  // Phase 2: Retry exact request WITHOUT tools: [{ googleSearch: {} }] using gemini-2.5-flash
+  // (with automatic fallback to gemini-2.5-flash-lite / 3.5-flash-lite if 2.5-flash hits 429 or 404)
   if (!succeededPayload) {
-    const directInstruction = `${systemInstruction}\n\nNOTE: External web search tool is unavailable for this request. Complete every JSON field thoroughly using your knowledge of the brand, market positioning, industry benchmarks, and GEO best practices.`;
+    const directInstruction = `${systemInstruction}\n\nNOTE: External web search grounding is disabled or in Free-Tier Mode for this request. Complete every JSON audit field thoroughly using your training knowledge, brand positioning benchmarks, and GEO best practices.`;
 
-    for (const model of directModels) {
+    for (const model of modelCascade) {
       const { status, payload } = await callGeminiGenerateContent(
         model,
         apiKey,
@@ -340,9 +415,8 @@ async function runClientSideByokAudit(
 
       if (status >= 200 && status < 300 && payload?.candidates?.[0]) {
         succeededPayload = payload;
-        groundingNotice = sawQuotaOnSearch
-          ? 'Your Gemini API key is accepted, but live Google Search Grounding hit a free-tier quota limit (429). This audit was completed using Direct Gemini Analysis without external live search URLs.'
-          : 'Live Google Search Grounding was unavailable on this model tier. This audit was completed using Direct Gemini Analysis.';
+        modelUsed = model;
+        freeTierFallback = true;
         break;
       }
     }
@@ -351,7 +425,7 @@ async function runClientSideByokAudit(
   if (!succeededPayload) {
     if (isQuotaError(lastStatus, lastPayload)) {
       const err = new Error(
-        `Google AI Studio returned a 429 quota limit across all Gemini models for this API key (${lastPayload?.error?.message || 'RESOURCE_EXHAUSTED'}). Brand-new keys can take a few minutes to activate or may require billing enabled for Search Grounding. Open API Key Vault to verify or clear your key to use the server key if available.`
+        `All free-tier models (${modelCascade.join(', ')}) returned a 429 rate limit on your key. Wait 30–60 seconds or clear your saved key to try the workspace key.`
       ) as Error & { code?: string };
       err.code = 'QUOTA_EXCEEDED';
       throw err;
@@ -388,9 +462,11 @@ async function runClientSideByokAudit(
     : [];
 
   const parsed = extractJsonFromGroundedText(rawText);
-  if (groundingNotice && !parsed.groundingNotice) {
-    parsed.groundingNotice = groundingNotice;
+  if (freeTierFallback && !usedGroundSearch) {
+    parsed.freeTierMode = true;
+    parsed.groundingNotice = FREE_TIER_MODE_BADGE;
   }
+  parsed.modelUsed = modelUsed;
 
   return normalizeAuditResult(
     parsed,
@@ -401,11 +477,18 @@ async function runClientSideByokAudit(
   );
 }
 
-async function runServerAudit(input: AuditInput): Promise<GeoAuditResult> {
+async function runServerAudit(
+  input: AuditInput,
+  settings: ApiSettings
+): Promise<GeoAuditResult> {
   const response = await fetch('/api/audit', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      ...input,
+      liveWebSearch: settings.liveWebSearch,
+      proPaidMode: settings.proPaidMode,
+    }),
   });
 
   const payload = await response.json().catch(() => null);
@@ -428,12 +511,15 @@ async function runServerAudit(input: AuditInput): Promise<GeoAuditResult> {
   );
 }
 
-export async function runDeepGeoAudit(input: AuditInput): Promise<GeoAuditResult> {
+export async function runDeepGeoAudit(
+  input: AuditInput,
+  settings: ApiSettings = getStoredApiSettings()
+): Promise<GeoAuditResult> {
   const byokKey = getStoredApiKey();
   if (byokKey) {
-    return runClientSideByokAudit(input, byokKey);
+    return runClientSideByokAudit(input, byokKey, settings);
   }
-  return runServerAudit(input);
+  return runServerAudit(input, settings);
 }
 
 export function buildMarkdownReport(
@@ -473,6 +559,10 @@ export function buildMarkdownReport(
     `## Live Grounding Proof (Web Search Sources)`,
     ``,
   ];
+
+  if (result.groundingNotice) {
+    lines.push(`> ${result.groundingNotice}`, ``);
+  }
 
   if (result.groundingSummary) {
     lines.push(result.groundingSummary, ``);

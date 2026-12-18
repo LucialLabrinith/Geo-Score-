@@ -265,6 +265,8 @@ export function normalizeAuditResult(
     ...raw,
     overallScore: clamp(raw.overallScore),
     groundingNotice: raw.groundingNotice,
+    freeTierMode: Boolean(raw.freeTierMode),
+    modelUsed: raw.modelUsed,
     groundingSources: dedupedSources,
     searchQueries: uniqueQueries,
     subScores: {

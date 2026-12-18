@@ -9,10 +9,12 @@ import { DEMO_PROFILES } from './lib/demoData';
 import {
   LICENSE_STORAGE_KEY,
   getStoredApiKey,
+  getStoredApiSettings,
   runDeepGeoAudit,
   saveStoredApiKey,
+  saveStoredApiSettings,
 } from './services/auditService';
-import type { AuditInput, GeoAuditResult } from './types/geo';
+import type { ApiSettings, AuditInput, GeoAuditResult } from './types/geo';
 
 // Optional License Gate Toggle (ready for Gumroad / Polar monetization)
 const REQUIRE_LICENSE = false;
@@ -47,6 +49,9 @@ export default function App() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [byokKey, setByokKey] = useState<string>(() => getStoredApiKey());
+  const [apiSettings, setApiSettings] = useState<ApiSettings>(() =>
+    getStoredApiSettings()
+  );
   const [serverKeyAvailable, setServerKeyAvailable] = useState(false);
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [isHowItWorksOpen, setIsHowItWorksOpen] = useState(false);
@@ -137,6 +142,11 @@ export default function App() {
     setLicenseUnlocked(true);
   };
 
+  const handleChangeApiSettings = (next: ApiSettings) => {
+    setApiSettings(next);
+    saveStoredApiSettings(next);
+  };
+
   const handleRunAudit = async (overrideInput?: AuditInput) => {
     const targetInput = overrideInput ?? input;
     setErrorMessage(null);
@@ -151,7 +161,7 @@ export default function App() {
 
     setIsLoading(true);
     try {
-      const result = await runDeepGeoAudit(targetInput);
+      const result = await runDeepGeoAudit(targetInput, apiSettings);
       setAuditResult(result);
     } catch (err) {
       const message =
@@ -326,6 +336,8 @@ export default function App() {
               isLoading={isLoading}
               errorMessage={errorMessage}
               onOpenVault={() => setIsVaultOpen(true)}
+              apiSettings={apiSettings}
+              onChangeApiSettings={handleChangeApiSettings}
             />
           </div>
 
@@ -350,6 +362,8 @@ export default function App() {
         currentKey={byokKey}
         onSaveKey={handleSaveApiKey}
         serverKeyAvailable={serverKeyAvailable}
+        apiSettings={apiSettings}
+        onChangeApiSettings={handleChangeApiSettings}
       />
 
       <HowItWorksModal

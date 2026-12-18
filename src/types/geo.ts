@@ -65,12 +65,19 @@ export interface GroundingSource {
   domain?: string;
 }
 
+export interface ApiSettings {
+  liveWebSearch: boolean;
+  proPaidMode: boolean;
+}
+
 export interface GeoAuditResult {
   overallScore: number;
   grade: string;
   executiveSummary: string;
   groundingSummary?: string;
   groundingNotice?: string;
+  freeTierMode?: boolean;
+  modelUsed?: string;
   groundingSources: GroundingSource[];
   searchQueries: string[];
   subScores: {
